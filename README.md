@@ -115,10 +115,7 @@ You will need `signingConfigs` to publish on Play Store. For personal use, the d
 
 ## Credits / reverse engineering
 
-Protocol reconstructed from:
-
-- Static analysis of the Enki app (Leroy Merlin)
-- Community documentation of the GDANSK panel (e.g. on/off, brightness, and CCT frames)
+Protocol reconstructed from community documentation of the GDANSK panel (e.g. on/off, brightness, and CCT frames) and bluetooth monitoring
 
 Inspire, Enki, and Leroy Merlin are trademarks of their respective owners. This project is **not** affiliated with Leroy Merlin.
 
