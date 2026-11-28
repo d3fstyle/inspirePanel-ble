@@ -1,127 +1,127 @@
 # Inspire Panel BLE
 
-App Android **open source** para controlar paneles LED **Inspire GDANSK** (Leroy Merlin / Enki) **solo por Bluetooth LE**.
+Open-source Android app to control **Inspire GDANSK** LED panels (Leroy Merlin / Enki) over **Bluetooth LE only**.
 
-No necesita cuenta Enki, Box Enki, Zigbee ni acceso a internet. El móvil habla directamente con el panel por GATT.
+No Enki account, Enki Box, Zigbee, or internet required. The phone talks to the panel directly over GATT.
 
-## Qué hace
+## What it does
 
-- Escanea paneles cercanos que anuncian el servicio BLE `0xA100`
-- Guarda paneles asociados con un nombre personalizado
-- Al abrir, reconecta al **último panel usado**
-- Control local:
-  - Encendido / apagado
-  - Rueda de color **HSV**
-  - Brillo (dimmer)
-  - Tres blancos tipo Enki: **2200 K**, **4000 K**, **6500 K**
+- Scans nearby panels advertising BLE service `0xA100`
+- Saves associated panels with a custom name
+- On launch, reconnects to the **last used panel**
+- Local controls:
+  - Power on / off
+  - **HSV** color wheel
+  - Brightness (dimmer)
+  - Three Enki-style whites: **2200 K**, **4000 K**, **6500 K**
 
-## Cómo funciona (BLE)
+## How it works (BLE)
 
-El panel Inspire GDANSK usa un protocolo propietario (el mismo que usa la app Enki en modo Bluetooth). Esta app lo implementa así:
+Inspire GDANSK panels use a proprietary protocol (the same one Enki uses in Bluetooth mode). This app implements it as follows:
 
-1. **Escaneo** filtrando por service UUID  
+1. **Scan** filtered by service UUID  
    `0000a100-0000-1000-8000-00805f9b34fb`
-2. **Conexión GATT** al panel elegido
-3. **Escritura** de comandos en  
+2. **GATT connect** to the selected panel
+3. **Write** commands to  
    `0000A101-1115-1000-0001-617573746F6D`
-4. **Notificaciones** (opcional) en  
+4. **Notifications** (optional) on  
    `0000A102-1115-1000-0001-617573746F6D`
 
-### Formato de los comandos
+### Command frame format
 
-Tras el prefijo `00 00`, va un opcode de 2 bytes (big-endian), la longitud del payload y el payload:
+After the `00 00` prefix comes a 2-byte opcode (big-endian), the payload length, then the payload:
 
 ```text
 00 00 | OP_HI OP_LO | LEN | PAYLOAD…
 ```
 
-| Función              | Opcode   | Ejemplo / notas                                      |
+| Function             | Opcode   | Example / notes                                      |
 |----------------------|----------|------------------------------------------------------|
 | On / Off             | `0x1001` | `00 00 10 01 03 01 00 00` (on) / `… 00 00 00` (off) |
-| Brillo 0–100 %       | `0x1101` | nivel = `round(pct * 255 / 100)`                     |
-| Color H/S            | `0x1307` | hue = `H/360*255`, sat = `S*255`                     |
-| Temperatura de blanco| `0x1201` | mireds = `1_000_000 / Kelvin` (2 bytes)              |
+| Brightness 0–100 %   | `0x1101` | level = `round(pct * 255 / 100)`                     |
+| H/S color            | `0x1307` | hue = `H/360*255`, sat = `S*255`                     |
+| White temperature    | `0x1201` | mireds = `1_000_000 / Kelvin` (2 bytes)              |
 
-La lógica está en:
+Implementation lives in:
 
 - [`GdanskUuids.kt`](app/src/main/java/com/inspirepanel/ble/ble/GdanskUuids.kt)
 - [`GdanskProtocol.kt`](app/src/main/java/com/inspirepanel/ble/ble/GdanskProtocol.kt)
 - [`BlePanelClient.kt`](app/src/main/java/com/inspirepanel/ble/ble/BlePanelClient.kt)
 
-### Limitaciones
+### Limitations
 
-- Control **local por BLE** (alcance Bluetooth del teléfono).
-- Escenarios, voz (Alexa/Google) y grupos requieren la Box Enki + Zigbee; **fuera de alcance** de esta app.
-- Probado conceptualmente contra el protocolo documentado del GDANSK / app Enki; conviene validar con tu panel concreto.
+- **Local BLE control only** (phone Bluetooth range).
+- Scenes, voice assistants (Alexa/Google), and groups need an Enki Box + Zigbee — **out of scope**.
+- Protocol matches Enki / community reverse-engineering of the GDANSK; validate against your own panel.
 
-## Requisitos
+## Requirements
 
-- Android Studio Ladybug+ **o** JDK **17/21** + Android SDK
+- Android Studio Ladybug+ **or** JDK **17/21** + Android SDK
 - `minSdk` 26, `targetSdk` 35
-- Teléfono con Bluetooth LE
-- Panel Inspire GDANSK encendido y cerca
+- Phone with Bluetooth LE
+- Inspire GDANSK panel powered on and nearby
 
-## Compilar el APK
+## Build the APK
 
-### Con Gradle (CLI)
+### With Gradle (CLI)
 
 ```bash
-# JDK 17 o 21 (no uses Java 27 con este Gradle)
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk   # ajusta la ruta en tu sistema
-export ANDROID_HOME=$HOME/Android/Sdk           # o donde tengas el SDK
+# JDK 17 or 21 (do not use Java 27 with this Gradle version)
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk   # adjust for your system
+export ANDROID_HOME=$HOME/Android/Sdk           # or your SDK path
 
 cd inspirePanel-ble
 
-# Primera vez: crea local.properties si no existe
+# First time: create local.properties if missing
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 ./gradlew :app:assembleDebug
 ```
 
-APK generado:
+Generated APK:
 
 ```text
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Instalar en el móvil:
+Install on a device:
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Con Android Studio
+### With Android Studio
 
-1. *File → Open* → carpeta del repo
-2. Deja que sincronice Gradle
+1. *File → Open* → repo folder
+2. Let Gradle sync
 3. *Build → Build Bundle(s) / APK(s) → Build APK(s)*
-4. O pulsa Run en un dispositivo/emulador con BLE
+4. Or Run on a BLE-capable device/emulator
 
-### Release (opcional)
+### Release (optional)
 
 ```bash
 ./gradlew :app:assembleRelease
 ```
 
-Necesitarás configurar firma (`signingConfigs`) si quieres publicar en Play Store. Para uso personal, el APK debug suele bastar.
+You will need `signingConfigs` to publish on Play Store. For personal use, the debug APK is usually enough.
 
-## Uso
+## Usage
 
-1. Concede permisos de Bluetooth (y ubicación en Android &lt; 12)
-2. Si no hay paneles guardados, la app empieza a escanear
-3. Elige tu GDANSK → se guarda y conecta
-4. Usa la rueda HSV, el slider de brillo y los botones de blanco
-5. Menú de dispositivos: cambiar de panel, renombrar o buscar otro
+1. Grant Bluetooth permissions (and location on Android &lt; 12)
+2. If no panels are saved, the app starts scanning
+3. Pick your GDANSK → it is saved and connected
+4. Use the HSV wheel, brightness slider, and white presets
+5. Device menu: switch panels, rename, or scan for another
 
-## Créditos / reverse engineering
+## Credits / reverse engineering
 
-Protocolo reconstruido a partir de:
+Protocol reconstructed from:
 
-- Análisis estático de la app Enki (Leroy Merlin)
-- Documentación comunitaria del panel GDANSK (p. ej. frames de on/off, brillo y CCT)
+- Static analysis of the Enki app (Leroy Merlin)
+- Community documentation of the GDANSK panel (e.g. on/off, brightness, and CCT frames)
 
-Inspire, Enki y Leroy Merlin son marcas de sus respectivos propietarios. Este proyecto **no** está afiliado a Leroy Merlin.
+Inspire, Enki, and Leroy Merlin are trademarks of their respective owners. This project is **not** affiliated with Leroy Merlin.
 
-## Licencia
+## License
 
-MIT — ver [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
